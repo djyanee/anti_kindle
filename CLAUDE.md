@@ -12,6 +12,10 @@ Requirements:
 
 ## Agent skills
 
+### Librarian
+
+The `librarian` subagent is the user's to consult. Do not run it yourself. When a question turns on how a library operates, put the question to the user, who may consult the librarian and bring its answer back as context for the decision. Add a rule to the Rules section of `docs/library.md`, dated, only when the user asks.
+
 ### Issue tracker
 
 Issues and specs are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
