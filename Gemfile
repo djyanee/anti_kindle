@@ -3,11 +3,9 @@
 source "https://rubygems.org"
 
 gem "bootsnap", require: false
-gem "kamal", require: false
 gem "pg", "~> 1.1"
 gem "puma", ">= 5.0"
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
-gem "solid_cache"
 gem "solid_queue"
 gem "thruster", require: false
 gem "tzinfo-data", platforms: %i(windows jruby)

@@ -1,0 +1,77 @@
+# Runs the library API and its database on your own machine:
+#
+#   docker compose up
+#
+# For local use only. The API is published on localhost over plain HTTP and Postgres is
+# not published at all. Do not deploy this file as it stands: see
+# docs/adr/0002-plain-http-under-compose.md.
+
+name: anti_kindle
+
+# The app's database and the role it connects as. `db` creates them on first start,
+# `web` connects with them.
+x-app-database: &app-database
+  DATABASE_NAME: anti_kindle_production
+  DATABASE_USER: anti_kindle
+
+services:
+  # Runs first and exits. Generates the passwords and the Rails secret key the first
+  # time the stack starts, so that none is ever committed. See
+  # docs/adr/0004-secrets-generated-on-first-start.md.
+  secrets:
+    image: postgres:18
+    entrypoint: ["/bin/sh", "/generate-secrets"]
+    volumes:
+      - ./docker/generate-secrets:/generate-secrets:ro
+      - db_secrets:/secrets/db
+      - web_secrets:/secrets/web
+
+  db:
+    image: postgres:18
+    environment:
+      <<: *app-database
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    volumes:
+      - db_data:/var/lib/postgresql
+      - db_secrets:/run/secrets:ro
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    healthcheck:
+      # Over TCP on purpose. While Postgres initialises it runs a temporary server that
+      # listens on its socket only, and the database is not ready until that is gone.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username \"$$DATABASE_USER\" --dbname \"$$DATABASE_NAME\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: .
+    environment:
+      <<: *app-database
+      DATABASE_HOST: db
+      DATABASE_PASSWORD_FILE: /run/secrets/app_database_password
+      SECRET_KEY_BASE_FILE: /run/secrets/secret_key_base
+    volumes:
+      - web_secrets:/run/secrets:ro
+    ports:
+      # Set API_PORT to publish the API on another port of your machine.
+      - "127.0.0.1:${API_PORT:-3000}:80"
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    healthcheck:
+      # See docs/adr/0003-health-check-does-not-query-the-database.md.
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  db_data:
+  db_secrets:
+  web_secrets:

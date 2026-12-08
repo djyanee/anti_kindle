@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+#
+# Proves that `docker compose up` gives a working application from a clean state.
+#
+# Builds the image from the working tree, starts the stack, checks that it answers,
+# restarts it on its existing volumes, checks again, and removes everything it created.
+# It runs under its own project name and host port, so a stack you already have running
+# keeps its containers, its data and its port.
+#
+#   bin/smoke                  # uses host port 3999
+#   SMOKE_PORT=4100 bin/smoke  # uses another port
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+project="anti_kindle_smoke"
+export API_PORT="${SMOKE_PORT:-3999}"
+url="http://localhost:${API_PORT}/up"
+
+compose() {
+  docker compose --project-name "$project" "$@"
+}
+
+finish() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "== Smoke failed. Container logs: ==" >&2
+    compose logs --no-color >&2 || true
+  fi
+  compose down --volumes --remove-orphans --rmi local >/dev/null 2>&1 || true
+  exit "$status"
+}
+trap finish EXIT
+
+# Exactly 200: a redirect, such as the one forced HTTPS would answer with, is a failure.
+expect_healthy() {
+  local status
+  status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 10 "$url")"
+
+  if [ "$status" != "200" ]; then
+    echo "FAILED: $1 (GET $url answered $status)" >&2
+    return 1
+  fi
+
+  echo "ok: $1"
+}
+
+echo "== Removing any leftovers from an earlier smoke run =="
+compose down --volumes --remove-orphans
+
+echo "== First start, from nothing =="
+compose up --build --detach --wait --wait-timeout 300
+expect_healthy "the API answers on a clean start"
+
+echo "== Second start, on the existing volumes =="
+compose down
+compose up --detach --wait --wait-timeout 120
+expect_healthy "the API answers after a restart"
+
+echo "Smoke passed."

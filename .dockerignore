@@ -27,13 +27,30 @@
 # Ignore CI service files.
 /.github
 
-# Ignore Kamal files.
-/config/deploy*.yml
-/.kamal
-
 # Ignore development files
 /.devcontainer
 
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+/docker-compose.yml
+/docker
+
+# Ignore documentation, tests, and the tools that only run on a developer's machine or in CI.
+/.claude
+/.rspec
+/.rubocop.yml
+/.ruby-lsp
+/.scratch
+/CLAUDE.md
+/README.md
+/bin/brakeman
+/bin/bundler-audit
+/bin/ci
+/bin/rspec
+/bin/rubocop
+/bin/smoke
+/config/bundler-audit.yml
+/config/ci.rb
+/docs
+/spec
