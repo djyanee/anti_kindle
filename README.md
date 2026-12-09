@@ -1,6 +1,6 @@
-# Library API
-
 **Reviewing it?** Start with [Design decisions in brief](docs/decisions-in-brief.md): every choice made, why, and what was weighed against it, in plain language.
+
+# Library API
 
 An API that library staff use to track and update the status of the books the library owns. Staff add, list, look up and delete books, record that a reader borrows a book and that it came back, and see each book's whole borrowing history. Readers get an email reminder 3 days before a book is due and on the day it is due; no real email is sent, each reminder is written to a file. It is a Rails API on PostgreSQL, started with `docker compose up`, with seeded books and readers to try it on. There is no authentication: the brief asks for none.
 
