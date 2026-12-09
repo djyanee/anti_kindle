@@ -894,7 +894,7 @@ Compose is the delivery artifact only: it runs the production image, with no sou
 - **`bin/smoke`** needs Docker. It builds the image from your working tree, uncommitted changes included, starts the stack from nothing, drives it through a borrowing, a reminder sweep and a restart, and removes it. It runs under its own project name and port (3999, or `SMOKE_PORT`), so your own stack and its data are untouched.
 - **Reminders in development** are written to `tmp/mails/` on your machine, and nothing is scheduled. Start a sweep from `bin/rails console`, not `bin/rails runner`, which can exit before the emails are written. For a book borrowed today, `SendDueSoonRemindersJob.perform_now(Date.current + 27)` writes its due-soon reminder.
 
-The CI workflow, `.github/workflows/ci.yml`, has three jobs, run in parallel on every push to `main` and every pull request: `checks` runs `bin/ci` with `CI_STEPS=checks`; `tests` runs `bin/ci` with `CI_STEPS=tests` in the test environment, against a Postgres 18 service; `smoke` runs `bin/smoke`. The repo has no remote yet, so the workflow has not run on GitHub; its commands have been run on a developer's machine.
+The CI workflow, `.github/workflows/ci.yml`, has three jobs, run in parallel on every push to `main` and every pull request: `checks` runs `bin/ci` with `CI_STEPS=checks`; `tests` runs `bin/ci` with `CI_STEPS=tests` in the test environment, against a Postgres 18 service; `smoke` runs `bin/smoke`.
 
 ## Design records
 
