@@ -2,7 +2,9 @@
 
 source "https://rubygems.org"
 
+gem "alba", "~> 4.0"
 gem "bootsnap", require: false
+gem "pagy", "~> 43.8"
 gem "pg", "~> 1.1"
 gem "puma", ">= 5.0"
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"

@@ -7,6 +7,9 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+  # JSON is the format of every response, whatever the request's Accept header says, so Rails'
+  # own error responses (a missing record, a missing parameter) answer in JSON too.
+  namespace :v1, defaults: { format: :json } do
+    resources :books, only: %i(index show create destroy)
+  end
 end

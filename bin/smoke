@@ -2,8 +2,9 @@
 #
 # Proves that `docker compose up` gives a working application from a clean state.
 #
-# Builds the image from the working tree, starts the stack, checks that it answers,
-# restarts it on its existing volumes, checks again, and removes everything it created.
+# Builds the image from the working tree, starts the stack, checks that it answers and that a
+# book can be added and found, restarts it on its existing volumes, checks that the book is
+# still there, deletes it, and removes everything it created.
 # It runs under its own project name and host port, so a stack you already have running
 # keeps its containers, its data and its port.
 #
@@ -16,7 +17,9 @@ cd "$(dirname "$0")/.."
 
 project="anti_kindle_smoke"
 export API_PORT="${SMOKE_PORT:-3999}"
-url="http://localhost:${API_PORT}/up"
+api="http://localhost:${API_PORT}"
+serial_number="900001"
+body_file="$(mktemp)"
 
 compose() {
   docker compose --project-name "$project" "$@"
@@ -29,17 +32,41 @@ finish() {
     compose logs --no-color >&2 || true
   fi
   compose down --volumes --remove-orphans --rmi local >/dev/null 2>&1 || true
+  rm -f "$body_file"
   exit "$status"
 }
 trap finish EXIT
 
-# Exactly 200: a redirect, such as the one forced HTTPS would answer with, is a failure.
-expect_healthy() {
+# Sends one request and fails unless it answers exactly the expected status.
+# The body is kept in a file for the checks that follow.
+#   expect_status 200 GET /up "what this proves"
+#   expect_status 201 POST /v1/books "what this proves" '{"json": "body"}'
+expect_status() {
+  local expected="$1" method="$2" path="$3" description="$4" data="${5:-}"
   local status
-  status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 10 "$url")"
+  local args=(--silent --show-error --max-time 10 --request "$method"
+              --output "$body_file" --write-out '%{http_code}')
+  if [ -n "$data" ]; then
+    args+=(--header "Content-Type: application/json" --data "$data")
+  fi
 
-  if [ "$status" != "200" ]; then
-    echo "FAILED: $1 (GET $url answered $status)" >&2
+  status="$(curl "${args[@]}" "${api}${path}")"
+
+  # Exactly the status: a redirect, such as the one forced HTTPS would answer with, is a failure.
+  if [ "$status" != "$expected" ]; then
+    echo "FAILED: $description ($method $path answered $status, expected $expected)" >&2
+    cat "$body_file" >&2
+    return 1
+  fi
+
+  echo "ok: $description"
+}
+
+# Fails unless the last response's body contains the smoke book's serial number.
+expect_book_listed() {
+  if ! grep -q "\"serial_number\":\"${serial_number}\"" "$body_file"; then
+    echo "FAILED: $1 (the list does not contain serial number $serial_number)" >&2
+    cat "$body_file" >&2
     return 1
   fi
 
@@ -51,11 +78,23 @@ compose down --volumes --remove-orphans
 
 echo "== First start, from nothing =="
 compose up --build --detach --wait --wait-timeout 300
-expect_healthy "the API answers on a clean start"
+expect_status 200 GET /up "the API answers on a clean start"
+expect_status 201 POST /v1/books "a book can be added" \
+  "{\"serial_number\": \"${serial_number}\", \"title\": \"Smoke test\", \"author\": \"Smoke, Test\"}"
+
+# The book's path, from the id in the response body, so the script needs no JSON tool.
+book_path="/v1/books/$(sed -E 's/.*"id":([0-9]+).*/\1/' "$body_file")"
+
+expect_status 200 GET "/v1/books?serial_number=${serial_number}" "the list can be read"
+expect_book_listed "the added book is in the list"
 
 echo "== Second start, on the existing volumes =="
 compose down
 compose up --detach --wait --wait-timeout 120
-expect_healthy "the API answers after a restart"
+expect_status 200 GET /up "the API answers after a restart"
+expect_status 200 GET "/v1/books?serial_number=${serial_number}" "the list can be read after a restart"
+expect_book_listed "the book added before the restart is still there"
+expect_status 204 DELETE "$book_path" "the book can be deleted"
+expect_status 404 GET "$book_path" "the deleted book is gone"
 
 echo "Smoke passed."

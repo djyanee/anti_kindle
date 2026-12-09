@@ -27,12 +27,13 @@ Spec: `.scratch/01-compose-skeleton/spec.md`
 
 ## 2. Books: add, delete, list
 
-Status: not grilled
+Status: built
 Spec: `.scratch/02-books/spec.md`
 
-Book model (six-digit serial number, title, author), the three endpoints, and the JSON error format. Every book shows as available for now. Sets the API conventions the rest follows.
+Book model (six-digit serial number, title, author), its endpoints, and the JSON error format. Every book shows as available for now. Sets the API conventions the rest follows.
 
 - Raise here, not in chunk 3: what deleting a book means when it is on loan or has borrowing history. The delete endpoint is built in this chunk.
+- Decided here and binding on later chunks: routes under `/v1`, resources addressed by a never-reused id, validation errors as `{"errors": [{"field", "code", "message"}]}` with other errors left to Rails, only JSON request bodies (415 otherwise) and JSON responses under `/v1`, list responses as `{"<items>": [...], "pagination": {...}}` paged with Pagy, JSON rendered with Alba, and rules enforced by model validations only. Show (`GET /v1/books/:id`) is built here too; chunk 4 adds history to it. See ADRs 0005 to 0007.
 
 ## 3. Borrow and return
 
@@ -66,3 +67,7 @@ Status: not grilled
 Spec: `.scratch/06-delivery-pass/spec.md`
 
 README with run instructions and example requests, seeds, a clean-clone `docker compose up` check, CI green.
+
+## Unscheduled follow-ups
+
+- Sorting the book list: `.scratch/book-list-sorting/issues/01-sort-the-book-list.md`. Chunk 2 lists books in the order they were added.

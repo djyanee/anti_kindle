@@ -22,3 +22,7 @@ curl -i http://localhost:3000/up
 - **After changing the code.** `docker compose up --build`.
 
 This setup is for local use only. The API is published on localhost over plain HTTP, and the database is not published at all.
+
+## Possible improvements
+
+- **One shape for every error response.** Today only a validation failure has a body of its own: a 422 with `{"errors": [{"field", "code", "message"}]}`. Every other error gets the right status from Rails' defaults, in a different shape: `{"status": 404, "error": "Not Found"}` under `/v1`, a bare 415 for a body that is not JSON, and for an unknown route a body that depends on the request's `Accept` header (empty for plain `curl`). Standardising on one shape, such as RFC 9457 problem details (`application/problem+json`), would let a client handle every failure the same way. Errors raised before a controller runs (unknown routes, unparseable JSON) would need a custom `config.exceptions_app`, and a 500 must never reveal the exception's message.
