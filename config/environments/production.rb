@@ -48,9 +48,9 @@ Rails.application.configure do
   # Nothing calls the cache, so the in-process store is enough.
   config.cache_store = :memory_store
 
-  # Solid Queue is installed but not yet used. It has no tables and no worker until the
-  # reminders work decides on background jobs; when it does, its tables go in the main
-  # database (docs/adr/0001-single-database.md).
+  # Solid Queue runs the reminders' daily sweeps and their email jobs. Its tables are in the
+  # main database (docs/adr/0001-single-database.md), and its worker runs inside Puma
+  # (SOLID_QUEUE_IN_PUMA in docker-compose.yml, docs/adr/0009-reminders-are-sent-by-a-daily-sweep.md).
   config.active_job.queue_adapter = :solid_queue
 
   # The brief asks for no real emails. Each email is rendered to a file, not sent: it is appended to
