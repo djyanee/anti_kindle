@@ -5,29 +5,15 @@ on:
   push:
     branches: [ main ]
 
+# Each job runs bin/ci for one group of the steps in config/ci.rb, so config/ci.rb stays the one list of checks
+# and a developer's `bin/ci` runs them all. The smoke job starts the stack with docker compose.
 jobs:
-  scan_ruby:
+  checks:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
-      
-      - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-      
-  lint:
-    runs-on: ubuntu-latest
     env:
-      RUBOCOP_CACHE_ROOT: tmp/rubocop
+      CI_STEPS: checks
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -37,20 +23,10 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Prepare RuboCop cache
-        uses: actions/cache@v4
-        env:
-          DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
-        with:
-          path: ${{ env.RUBOCOP_CACHE_ROOT }}
-          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
-          restore-keys: |
-            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+      - name: Run the style and security checks
+        run: bin/ci
 
-      - name: Lint code for consistent style
-        run: bin/rubocop -f github
-
-  test:
+  tests:
     runs-on: ubuntu-latest
 
     services:
@@ -64,6 +40,9 @@ jobs:
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     env:
+      CI_STEPS: tests
+      # bin/setup then prepares the test database, not the development one. config/database.yml keeps seeds out
+      # of it, since the specs count books and readers.
       RAILS_ENV: test
       DATABASE_URL: postgres://postgres@localhost:5432
 
@@ -76,11 +55,8 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Prepare the test database
-        run: bin/rails db:prepare
-
-      - name: Run tests
-        run: bin/rspec
+      - name: Prepare the test database and run the tests
+        run: bin/ci
 
   smoke:
     runs-on: ubuntu-latest

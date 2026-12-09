@@ -57,6 +57,9 @@ development:
 test:
   <<: *default
   database: anti_kindle_test
+  # Never seeded, since the specs count books and readers. Without this, `bin/rails db:prepare` run in the test
+  # environment, as CI's tests job runs it, loads the seeds into a test database it has just created.
+  seeds: false
 
 # Production runs under docker compose. The address, database and role come from the
 # environment, which docker-compose.yml sets. The role's password is generated on first start and handed to the app as

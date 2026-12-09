@@ -21,3 +21,14 @@ The scheduler and the worker run inside the `web` container, through Solid Queue
 - **A missed run is skipped, not caught up.** If the app is down at 08:00, Solid Queue does not run that day's sweep later, and that day's reminders are not sent. After an outage, someone must check which days were missed and sweep them by hand. The README's operator section (chunk 6) says how.
 - The API and the jobs share one process. Restarting `web` restarts the worker, and a busy worker takes CPU from the API.
 - The sweep enqueues every reminder of the day at once. With many emails, or a mail provider that limits its rate, the sending should be split into batches.
+
+## Amended 2026-12-09: finding and sweeping missed days
+
+Missed days are found from the outage window, not from the stack. Solid Queue records each recurring run, but that record is deleted with its finished job after a day (`clear_finished_jobs_after`), so nothing in the stack shows which days were swept. Every day whose 08:00 Wrocław time fell while the stack was down was missed, today included if the stack came back after 08:00.
+
+Not every missed day is swept again, and not every sweep. For each missed day *d*:
+
+- the due-soon sweep for *d* runs only if its due date, *d* + 3, is still after today;
+- the due-day sweep for *d* runs only if *d* is today.
+
+The rest are skipped. Their books are due today, which today's due-day sweep covers, or already overdue, and the library sends no overdue notices. A due-day reminder always says the books are due "today", so one sent on a later day would be false. This corrects chunk 5's guidance, which swept both kinds for every missed day. The README's operator section gives the commands.

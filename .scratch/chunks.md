@@ -68,7 +68,7 @@ The two reminder emails (3 days before the due date, and on the due date) sent t
 
 ## 6. Delivery pass
 
-Status: not grilled
+Status: built
 Spec: `.scratch/06-delivery-pass/spec.md`
 
 README with run instructions and example requests, seeds, a clean-clone `docker compose up` check, CI green.
@@ -82,3 +82,4 @@ README with run instructions and example requests, seeds, a clean-clone `docker 
 - Sorting the book list: `.scratch/book-list-sorting/issues/01-sort-the-book-list.md`. Chunk 2 lists books in the order they were added.
 - Registering readers through the API: `.scratch/reader-registration/issues/01-register-readers.md`. Chunk 3 puts readers in with seeds only.
 - Lists of borrowings, across books and for one reader: `.scratch/borrowing-lists/issues/01-list-borrowings.md`. Chunk 4 shows only one book's history.
+- The first CI run on GitHub: `.scratch/github-remote/issues/01-first-ci-run.md`. Chunk 6 proved the workflow's commands on the developer's machine; the repo has no remote yet.
