@@ -28,4 +28,10 @@
 #       enabled: "ON"
 
 en:
-  hello: "Hello world"
+  activerecord:
+    errors:
+      models:
+        borrowing:
+          attributes:
+            returned_at:
+              already_returned: "has already been returned"

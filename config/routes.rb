@@ -11,5 +11,11 @@ Rails.application.routes.draw do
   # own error responses (a missing record, a missing parameter) answer in JSON too.
   namespace :v1, defaults: { format: :json } do
     resources :books, only: %i(index show create destroy)
+    resources :readers, only: :index
+    resources :borrowings, only: :create do
+      # The return is addressed by the borrowing, so a stale or repeated return can never end a later
+      # borrowing of the same book.
+      resource :return, only: :create, module: :borrowings
+    end
   end
 end

@@ -21,6 +21,26 @@ _Avoid_: In stock, on the shelf
 The status of a book that is out with a reader.
 _Avoid_: Checked out, on loan, lent
 
+**Reader**:
+A person registered with the library who can borrow books.
+_Avoid_: Member, patron, user, borrower
+
+**Library card number**:
+The six-digit number on a reader's library card, which identifies that reader and no other.
+_Avoid_: Member number, patron ID, card ID
+
+**Borrow**:
+To record that a reader has taken a book away, starting a borrowing.
+_Avoid_: Check out, lend, issue
+
+**Return**:
+To record that a borrowed book is back, ending its borrowing.
+_Avoid_: Check in, give back
+
+**Due date**:
+The day a borrowed book should be back: 30 days after the day it was borrowed.
+_Avoid_: Return date (that is the day it actually came back), deadline
+
 **Borrowing**:
 One reader having one book, from the day it is borrowed until it is returned. A book's borrowing history is all of its borrowings.
 _Avoid_: Loan, lend, checkout, borrowing record

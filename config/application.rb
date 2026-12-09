@@ -35,7 +35,9 @@ module AntiKindle
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # The library's time zone: it is in Wrocław. Timestamps are stored in UTC and shown in this zone,
+    # and a due date is a calendar day in it. See docs/adr/0008-the-due-date-is-computed-not-stored.md.
+    config.time_zone = "Europe/Warsaw"
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Only loads a smaller set of middleware suitable for API only apps.

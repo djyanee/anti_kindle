@@ -15,6 +15,17 @@ RSpec.describe "DELETE /v1/books/:id", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "deletes a borrowed book together with its borrowings, so a return of one then answers 404" do
+    returned = create(:borrowing, :returned)
+    open_borrowing = create(:borrowing, book: returned.book)
+
+    delete "/v1/books/#{returned.book_id}"
+
+    expect(response).to have_http_status(:no_content)
+    post "/v1/borrowings/#{open_borrowing.id}/return"
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "frees the serial number to be added again" do
     book = create(:book, serial_number: "004512")
     delete "/v1/books/#{book.id}"

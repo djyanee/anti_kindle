@@ -39,3 +39,4 @@ The librarian's "Our choice" rules that the user has chosen to record, one line 
 - 2026-12-08: Several books may share the same title and author; only the serial number is unique.
 - 2026-12-09: The list of books is in the order the books were added. Sorting the list, for example by author and title, is a separate feature, not yet designed; see `.scratch/book-list-sorting/`.
 - 2026-12-08: Titles file exactly as entered; a leading "A", "An" or "The" is not dropped.
+- 2026-12-09: A borrowing and a return are recorded on the day they happen, at the desk; there is no returns box and the tool takes no earlier date.

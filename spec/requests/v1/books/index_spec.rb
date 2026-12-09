@@ -103,4 +103,18 @@ RSpec.describe "GET /v1/books", type: :request do
       expect(json["books"]).to eq([])
     end
   end
+
+  it "shows a book with an open borrowing as borrowed, and one never borrowed or returned as available" do
+    never_borrowed = create(:book)
+    borrowed = create(:borrowing).book
+    returned = create(:borrowing, :returned).book
+
+    get "/v1/books"
+
+    expect(json["books"].to_h { [it["id"], it["status"]] }).to eq(
+      never_borrowed.id => "available",
+      borrowed.id       => "borrowed",
+      returned.id       => "available"
+    )
+  end
 end

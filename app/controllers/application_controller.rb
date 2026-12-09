@@ -5,7 +5,9 @@
 class ApplicationController < ActionController::API
   include Pagy::Method
 
-  before_action :require_json_body, if: -> { request.post? || request.put? || request.patch? }
+  # Only a request that has a body: a bare POST, such as a return, needs no Content-Type. A body of only
+  # whitespace counts as none.
+  before_action :require_json_body, if: -> { (request.post? || request.put? || request.patch?) && request.raw_post.present? }
 
   private
 

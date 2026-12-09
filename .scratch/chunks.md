@@ -37,13 +37,14 @@ Book model (six-digit serial number, title, author), its endpoints, and the JSON
 
 ## 3. Borrow and return
 
-Status: not grilled
+Status: built
 Spec: `.scratch/03-borrow-and-return/spec.md`
 
-Reader model (six-digit card number, name, unique email). Borrowing record (book, reader, borrowed at, due date, returned at). Borrow and return endpoints, a database-level guarantee of one open borrowing per book, and the list shows available or borrowed.
+Reader model (six-digit card number, name, unique email). Borrowing (book, reader, borrowed at, due date, returned at). Borrow and return endpoints, a database-level guarantee of one open borrowing per book, and the list shows available or borrowed.
 
 - Raise here: how readers get into the system. The brief lists no reader endpoints, but borrowing needs readers.
 - Found in chunk 1: seeds run when compose first prepares an empty database, and not again on a restart. Write them so that running twice is safe.
+- Decided here and binding on later chunks: readers come only from seeds and can be listed, borrowings are named by id and returned through `/v1/borrowings/:id/return`, the library's time zone is `Europe/Warsaw`, and the due date is computed, not stored. See ADR 0008 and the amended ADR 0006.
 
 ## 4. Book detail with history
 
@@ -68,6 +69,9 @@ Spec: `.scratch/06-delivery-pass/spec.md`
 
 README with run instructions and example requests, seeds, a clean-clone `docker compose up` check, CI green.
 
+- Found in chunk 3: the README must tell API clients that dates and times are the library's, in `Europe/Warsaw`, and that `due_on` is a Warsaw date (ADR 0008).
+
 ## Unscheduled follow-ups
 
 - Sorting the book list: `.scratch/book-list-sorting/issues/01-sort-the-book-list.md`. Chunk 2 lists books in the order they were added.
+- Registering readers through the API: `.scratch/reader-registration/issues/01-register-readers.md`. Chunk 3 puts readers in with seeds only.

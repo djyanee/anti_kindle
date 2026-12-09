@@ -2,9 +2,10 @@
 #
 # Proves that `docker compose up` gives a working application from a clean state.
 #
-# Builds the image from the working tree, starts the stack, checks that it answers and that a
-# book can be added and found, restarts it on its existing volumes, checks that the book is
-# still there, deletes it, and removes everything it created.
+# Builds the image from the working tree, starts the stack, checks that it answers, that a
+# book can be added and found, and that a seeded reader can borrow it, restarts it on its
+# existing volumes, checks that the book is still there and still borrowed, returns it,
+# deletes it, and removes everything it created.
 # It runs under its own project name and host port, so a stack you already have running
 # keeps its containers, its data and its port.
 #
@@ -19,6 +20,7 @@ project="anti_kindle_smoke"
 export API_PORT="${SMOKE_PORT:-3999}"
 api="http://localhost:${API_PORT}"
 serial_number="900001"
+card_number="000101" # a seeded reader
 body_file="$(mktemp)"
 
 compose() {
@@ -73,6 +75,24 @@ expect_book_listed() {
   echo "ok: $1"
 }
 
+# Fails unless the last response's body contains the given text.
+#   expect_in_body '"status":"borrowed"' "what this proves"
+expect_in_body() {
+  local text="$1" description="$2"
+  if ! grep -qF "$text" "$body_file"; then
+    echo "FAILED: $description (the body does not contain $text)" >&2
+    cat "$body_file" >&2
+    return 1
+  fi
+
+  echo "ok: $description"
+}
+
+# The first id in the last response's body. Every resource renders its id first.
+first_id() {
+  sed -E 's/^[^0-9]*"id":([0-9]+).*/\1/' "$body_file"
+}
+
 echo "== Removing any leftovers from an earlier smoke run =="
 compose down --volumes --remove-orphans
 
@@ -88,12 +108,26 @@ book_path="/v1/books/$(sed -E 's/.*"id":([0-9]+).*/\1/' "$body_file")"
 expect_status 200 GET "/v1/books?serial_number=${serial_number}" "the list can be read"
 expect_book_listed "the added book is in the list"
 
+expect_status 200 GET "/v1/readers?card_number=${card_number}" "a seeded reader can be found by card number"
+expect_in_body "\"card_number\":\"${card_number}\"" "the seeds ran"
+reader_id="$(first_id)"
+expect_status 201 POST /v1/borrowings "the reader can borrow the book" \
+  "{\"book_id\": ${book_path##*/}, \"reader_id\": ${reader_id}}"
+return_path="/v1/borrowings/$(first_id)/return"
+expect_status 200 GET "$book_path" "the book can be shown"
+expect_in_body '"status":"borrowed"' "the book shows as borrowed"
+
 echo "== Second start, on the existing volumes =="
 compose down
 compose up --detach --wait --wait-timeout 120
 expect_status 200 GET /up "the API answers after a restart"
 expect_status 200 GET "/v1/books?serial_number=${serial_number}" "the list can be read after a restart"
 expect_book_listed "the book added before the restart is still there"
+expect_status 200 GET "$book_path" "the book can be shown after a restart"
+expect_in_body '"status":"borrowed"' "the book is still borrowed after a restart"
+expect_status 200 POST "$return_path" "the book can be returned with a bare request"
+expect_status 200 GET "$book_path" "the returned book can be shown"
+expect_in_body '"status":"available"' "the returned book shows as available"
 expect_status 204 DELETE "$book_path" "the book can be deleted"
 expect_status 404 GET "$book_path" "the deleted book is gone"
 

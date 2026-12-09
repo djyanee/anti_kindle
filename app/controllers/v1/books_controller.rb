@@ -12,7 +12,9 @@ module V1
     end
 
     def show
-      render json: BookResource.new(find_book).serialize
+      book = Book.includes(open_borrowing: :reader).find(params[:id])
+
+      render json: BookDetailsResource.new(book).serialize
     end
 
     def create
