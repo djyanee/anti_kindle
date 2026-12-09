@@ -48,10 +48,12 @@ Reader model (six-digit card number, name, unique email). Borrowing (book, reade
 
 ## 4. Book detail with history
 
-Status: not grilled
+Status: built
 Spec: `.scratch/04-book-history/spec.md`
 
 One book with all its borrowings: borrow date, return date, reader's data.
+
+- Decided here and binding on later chunks: show keeps `borrowing` and adds `borrowing_history`, every borrowing newest first, unpaged; show runs three SQL queries, pinned by the one spec allowed to count queries.
 
 ## 5. Reminders
 
@@ -75,3 +77,4 @@ README with run instructions and example requests, seeds, a clean-clone `docker 
 
 - Sorting the book list: `.scratch/book-list-sorting/issues/01-sort-the-book-list.md`. Chunk 2 lists books in the order they were added.
 - Registering readers through the API: `.scratch/reader-registration/issues/01-register-readers.md`. Chunk 3 puts readers in with seeds only.
+- Lists of borrowings, across books and for one reader: `.scratch/borrowing-lists/issues/01-list-borrowings.md`. Chunk 4 shows only one book's history.

@@ -5,7 +5,8 @@
 # Builds the image from the working tree, starts the stack, checks that it answers, that a
 # book can be added and found, and that a seeded reader can borrow it, restarts it on its
 # existing volumes, checks that the book is still there and still borrowed, returns it,
-# deletes it, and removes everything it created.
+# checks that the return is in the book's borrowing history, deletes it, and removes
+# everything it created.
 # It runs under its own project name and host port, so a stack you already have running
 # keeps its containers, its data and its port.
 #
@@ -88,6 +89,22 @@ expect_in_body() {
   echo "ok: $description"
 }
 
+# Fails unless the last response's body holds exactly the given number of borrowings. Every
+# borrowing renders a borrowed_at, and nothing else does.
+#   expect_borrowings 1 "what this proves"
+expect_borrowings() {
+  local expected="$1" description="$2"
+  local count
+  count="$(grep -o '"borrowed_at":' "$body_file" | wc -l | tr -d ' ')"
+  if [ "$count" != "$expected" ]; then
+    echo "FAILED: $description (the body holds $count borrowings, expected $expected)" >&2
+    cat "$body_file" >&2
+    return 1
+  fi
+
+  echo "ok: $description"
+}
+
 # The first id in the last response's body. Every resource renders its id first.
 first_id() {
   sed -E 's/^[^0-9]*"id":([0-9]+).*/\1/' "$body_file"
@@ -128,6 +145,11 @@ expect_in_body '"status":"borrowed"' "the book is still borrowed after a restart
 expect_status 200 POST "$return_path" "the book can be returned with a bare request"
 expect_status 200 GET "$book_path" "the returned book can be shown"
 expect_in_body '"status":"available"' "the returned book shows as available"
+# With no open borrowing, every borrowing in the body is in the history.
+expect_in_body '"borrowing":null' "the returned book has no open borrowing"
+expect_borrowings 1 "the returned book's history holds its one borrowing"
+expect_in_body '"returned_at":"' "the borrowing in the history has its return time"
+expect_in_body "\"card_number\":\"${card_number}\"" "the borrowing in the history names the seeded reader"
 expect_status 204 DELETE "$book_path" "the book can be deleted"
 expect_status 404 GET "$book_path" "the deleted book is gone"
 

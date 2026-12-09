@@ -15,8 +15,13 @@ class Book < ApplicationRecord
   validates :serial_number, presence: true, uniqueness: true, format: { with: /\A[0-9]{6}\z/, allow_blank: true }
   validates :title, :author, presence: true, length: { maximum: 255 }
 
-  # A book is borrowed while it has an open borrowing. Never stored.
-  def status
+  # A book is borrowed while it has an open borrowing. Never stored. The rule takes the open borrowing, so that
+  # BookDetailsQuery can apply it to the one it took from a loaded history.
+  def self.status(open_borrowing)
     open_borrowing ? "borrowed" : "available"
+  end
+
+  def status
+    self.class.status(open_borrowing)
   end
 end

@@ -175,7 +175,7 @@ Prior art: `spec/requests/v1/books/*`, the shared JSON-body example group, `spec
 ## Out of Scope
 
 - Registering, editing or deleting readers, and looking up one reader (`.scratch/reader-registration/`).
-- A book's borrowing history and a list of borrowings (chunk 4).
+- A book's borrowing history (chunk 4). A list of borrowings is a follow-up, `.scratch/borrowing-lists/` (corrected 2026-12-09 in chunk 4).
 - Reminder emails (chunk 5).
 - Recording a borrowing or a return on an earlier day; borrowing limits and blocks for overdue books.
 - A lock on returns; the race is accepted above.
