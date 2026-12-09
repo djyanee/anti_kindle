@@ -3,10 +3,14 @@
 # Proves that `docker compose up` gives a working application from a clean state.
 #
 # Builds the image from the working tree, starts the stack, checks that it answers, that a
-# book can be added and found, and that a seeded reader can borrow it, restarts it on its
+# book can be added and found, and that a seeded reader can borrow it, sweeps the reminders and
+# checks that Solid Queue's worker ran every job they made and wrote the reminder to a file, restarts it on its
 # existing volumes, checks that the book is still there and still borrowed, returns it,
 # checks that the return is in the book's borrowing history, deletes it, and removes
 # everything it created.
+# The stack is driven only through the published port, with one exception: the reminders' sweep. No endpoint
+# starts one, so it runs through `docker compose exec web bin/rails runner`, judged by its exit status. It is
+# the only test of Solid Queue's tables, its worker and the mailer in the production image.
 # It runs under its own project name and host port, so a stack you already have running
 # keeps its containers, its data and its port.
 #
@@ -133,6 +137,41 @@ expect_status 201 POST /v1/borrowings "the reader can borrow the book" \
 return_path="/v1/borrowings/$(first_id)/return"
 expect_status 200 GET "$book_path" "the book can be shown"
 expect_in_body '"status":"borrowed"' "the book shows as borrowed"
+
+echo "== The reminders' sweep, in the production image =="
+# Sweeps the day 27 days from today, when the borrowed book is due in 3 days, as an operator sweeps a missed day.
+# Its due-soon reminder is enqueued to Solid Queue, and Puma's worker must run it. The runner then waits until no
+# job is left to run, and exits non-zero, saying why, if any job failed, no email job finished or the reminder
+# was not written to tmp/mails in the container.
+if ! compose exec -T web bin/rails runner '
+  SendDueSoonRemindersJob.perform_now(Time.zone.today + 27)
+
+  limit = 30
+  # Uncached: the runner turns on the query cache, which would answer every poll with the first count.
+  waiting = -> {
+    ActiveRecord::Base.uncached do
+      [SolidQueue::ReadyExecution, SolidQueue::ScheduledExecution, SolidQueue::ClaimedExecution,
+       SolidQueue::BlockedExecution].sum(&:count)
+    end
+  }
+  deadline = Time.current + limit
+  sleep 0.5 while waiting.call.positive? && Time.current < deadline
+
+  abort "#{waiting.call} jobs were still waiting to run after #{limit} seconds" if waiting.call.positive?
+  failed = SolidQueue::FailedExecution.all.to_a
+  abort "#{failed.size} jobs failed: #{failed.map(&:error).inspect}" if failed.any?
+  emails = SolidQueue::Job.where(class_name: "ActionMailer::MailDeliveryJob").where.not(finished_at: nil)
+  abort "no email job finished" if emails.none?
+
+  written = Dir.glob(Rails.root.join("tmp/mails/*")).any? do |file|
+    File.read(file).include?("Subject: Your library book is due back on")
+  end
+  abort "no due-soon reminder was written to tmp/mails" unless written
+'; then
+  echo "FAILED: the sweep under compose (see the reason above)" >&2
+  exit 1
+fi
+echo "ok: the sweep's reminder was run by Solid Queue's worker and written to tmp/mails under compose"
 
 echo "== Second start, on the existing volumes =="
 compose down

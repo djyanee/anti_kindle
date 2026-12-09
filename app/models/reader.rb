@@ -10,4 +10,7 @@ class Reader < ApplicationRecord
   # apart, which a shared rule would make harder.
   validates :card_number, presence: true, uniqueness: true, format: { with: /\A[0-9]{6}\z/, allow_blank: true }
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
+
+  # Readers with at least one book out that is due back on the given day: those a reminder for that day goes to.
+  scope :with_books_due_on, ->(day) { where(id: Borrowing.open.due_on(day).select(:reader_id)) }
 end

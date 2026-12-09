@@ -9,7 +9,17 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# Production only: development schedules nothing, and a sweep there is started by hand (ADR 0009).
 production:
+  # The reminders' daily sweeps, one per kind, with no day, so each sweeps today. The zone is written in so that
+  # 08:00 is Wrocław's whatever the server's zone. A run missed while the app is down is skipped (ADR 0009).
+  # Tested in spec/jobs/reminder_jobs_schedule_spec.rb.
+  send_due_soon_reminders:
+    class: SendDueSoonRemindersJob
+    schedule: at 8am every day Europe/Warsaw
+  send_due_day_reminders:
+    class: SendDueDayRemindersJob
+    schedule: at 8am every day Europe/Warsaw
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

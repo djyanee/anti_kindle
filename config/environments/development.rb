@@ -34,6 +34,12 @@ Rails.application.configure do
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 
+  # Reminders are rendered to files, not sent: each email is appended to tmp/mails/<recipient's address>.
+  # Jobs run in-process (the async adapter) and nothing is scheduled: start a sweep by hand from
+  # `bin/rails console` (see SendDueSoonRemindersJob and SendDueDayRemindersJob).
+  config.action_mailer.delivery_method = :file
+  config.action_mailer.file_settings = { location: Rails.root.join("tmp/mails") }
+
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 

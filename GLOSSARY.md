@@ -41,6 +41,18 @@ _Avoid_: Check in, give back
 The day a borrowed book should be back: 30 days after the day it was borrowed.
 _Avoid_: Return date (that is the day it actually came back), deadline
 
+**Reminder**:
+An email telling a reader that books they borrowed are due back on a given day. One reminder covers all of that reader's books due on that day.
+_Avoid_: Notice (an overdue notice is a different thing), notification, alert
+
+**Due-soon reminder**:
+The reminder sent 3 days before the due date.
+_Avoid_: First reminder, early reminder
+
+**Due-day reminder**:
+The reminder sent on the due date.
+_Avoid_: Final reminder, last reminder
+
 **Borrowing**:
 One reader having one book, from the day it is borrowed until it is returned. A book's borrowing history is all of its borrowings.
 _Avoid_: Loan, lend, checkout, borrowing record

@@ -53,6 +53,11 @@ Rails.application.configure do
   # database (docs/adr/0001-single-database.md).
   config.active_job.queue_adapter = :solid_queue
 
+  # The brief asks for no real emails. Each email is rendered to a file, not sent: it is appended to
+  # tmp/mails/<recipient's address> inside the container, and is gone when the container is removed.
+  config.action_mailer.delivery_method = :file
+  config.action_mailer.file_settings = { location: Rails.root.join("tmp/mails") }
+
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false

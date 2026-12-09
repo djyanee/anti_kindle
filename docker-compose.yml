@@ -53,6 +53,9 @@ services:
       DATABASE_HOST: db
       DATABASE_PASSWORD_FILE: /run/secrets/app_database_password
       SECRET_KEY_BASE_FILE: /run/secrets/secret_key_base
+      # Runs Solid Queue's worker, dispatcher and scheduler inside Puma, so the reminders' daily sweep and
+      # their emails need no service of their own. See docs/adr/0009-reminders-are-sent-by-a-daily-sweep.md.
+      SOLID_QUEUE_IN_PUMA: "true"
     volumes:
       - web_secrets:/run/secrets:ro
     ports:

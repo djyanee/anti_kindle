@@ -1,0 +1,3 @@
+<% @borrowings.each do |borrowing| -%>
+- <%= borrowing.book.title %>, by <%= borrowing.book.author %> (serial number <%= borrowing.book.serial_number %>)
+<% end -%>

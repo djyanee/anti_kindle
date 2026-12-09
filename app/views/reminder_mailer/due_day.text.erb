@@ -1,0 +1,11 @@
+Dear <%= @reader.name %>,
+
+<% if @borrowings.one? -%>
+The book you borrowed is due back today:
+<% else -%>
+The books you borrowed are due back today:
+<% end -%>
+
+<%= render "books" -%>
+
+Please bring <%= @borrowings.one? ? "it" : "them" %> back to the library today.

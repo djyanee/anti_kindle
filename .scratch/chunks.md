@@ -57,10 +57,12 @@ One book with all its borrowings: borrow date, return date, reader's data.
 
 ## 5. Reminders
 
-Status: not grilled
+Status: built
 Spec: `.scratch/05-reminders/spec.md`
 
-The two reminder emails (3 days before the due date, and on the due date) sent to readers with unreturned books, never twice. Delivery is logged and there is a mailer preview.
+The two reminder emails (3 days before the due date, and on the due date) sent to readers with unreturned books. Reminders are rendered to files in `tmp/mails`, in development and, under compose, inside the `web` container; nothing is sent.
+
+- Corrected 2026-12-09 while grilling: "never twice" was dropped (ADR 0010), and delivery is not logged.
 
 - Raise here: the reminder mechanism decides whether compose needs a job worker, which adds to chunk 1's compose file.
 
@@ -72,6 +74,8 @@ Spec: `.scratch/06-delivery-pass/spec.md`
 README with run instructions and example requests, seeds, a clean-clone `docker compose up` check, CI green.
 
 - Found in chunk 3: the README must tell API clients that dates and times are the library's, in `Europe/Warsaw`, and that `due_on` is a Warsaw date (ADR 0008).
+- Done early, in chunk 5 (2026-12-09): seeded books and borrowings, one or more of every catalogue and reminder case, dated from the day the seeds run; a rerun erases the seeded books' borrowings and redates them. `spec/db/seeds_spec.rb` checks that today's sweeps send exactly the seeded reminders, replacing chunk 3's "no spec for seeds". The README should list the cases, or point to `db/seeds.rb`.
+- Found in chunk 5: the README's operator section must say how to check for days missed during an outage and sweep them by hand (ADRs 0009 and 0010), and how to see a reminder: in `tmp/mails`, under compose with `docker compose exec web`, since nothing is sent.
 
 ## Unscheduled follow-ups
 
