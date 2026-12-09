@@ -117,7 +117,7 @@ Only a validation failure has a body of our own: a 422 with each field that brok
 - `field` is the request field's name, or for a field that refers to another record (such as `book_id`) the association's name (`book`), as Rails' `belongs_to` validations report it; `code` is Rails' error type; `message` is Rails' message for the rule, without the field name. (Amended 2026-12-09 in chunk 3, which added the first reference fields.)
 - There is no `rescue_from` and no custom exceptions app. Create renders its 422 itself from `Books::Add`'s result. The 415 for a body that is not JSON is answered, with no body, by the application controller's `before_action`. Every other error is mapped to its status by Rails and answered by Rails' default exceptions app: 404 for a missing record or an unknown route, 400 for a missing `book` or unparseable JSON, 500 for an unhandled exception in production.
 - Every route under `/v1` has JSON as its default format, so responses are JSON whatever the request's `Accept` header says, and Rails' own error responses there come back in JSON, such as `{"status": 404, "error": "Not Found"}`. An unknown route matches no route and so gets no default: its 404 body still depends on `Accept`, empty for plain `curl`.
-- One standard shape for every error, such as RFC 9457 problem details, was built and then removed as more than this chunk needs. It is noted as a possible improvement in the README.
+- One standard shape for every error, such as RFC 9457 problem details, was built and then removed as more than this chunk needs. It is noted as a possible improvement in `docs/improvements-and-concerns.md`.
 
 ### Smoke script
 
@@ -155,7 +155,7 @@ Prior art: `spec/requests/health_spec.rb`. FactoryBot and shoulda-matchers are c
 - A NUL byte inside a serial number, such as `"12\u00003456"`, also answers 500 instead of 422 `invalid`. The format check refuses it, but the uniqueness check still runs and sends the value to Postgres, which refuses it. The serial number filter answers 500 for the same value. A NUL at either end is removed by trimming. Running the uniqueness check only once the format passes would fix both.
 - Checking that values arrive as JSON strings, Unicode normalisation (NFC) and collapsing inner spaces, all built and then removed for the same reason.
 - Seeds and endpoint documentation in the README (chunk 6).
-- One standard shape for every error response (noted in the README as a possible improvement).
+- One standard shape for every error response (noted as a possible improvement in `docs/improvements-and-concerns.md`).
 
 ## Further Notes
 
@@ -176,7 +176,7 @@ Changes from the design, made while building on 2026-12-09:
 
 - Every book column is `NOT NULL`, approved by the user during the build; ADR 0006 was amended to say the database guarantees `NOT NULL` and the unique index, and nothing else.
 - After review the user simplified the build: a plain `Book.find`, a `BooksQuery` object, no `rescue_from`, trimming only, no string check, Rails' format validation, a `Books::Add` operation for the uniqueness race, and no control-character check. The error codes became Rails' own (`invalid` for the format). `000000` is no longer refused.
-- RFC 9457 problem details were removed as well (the `ProblemDetails` builder and the custom exceptions app): the 422 is now `{"errors": [...]}`, and other errors use Rails' default responses. Standardising error responses is noted in the README as a possible improvement.
+- RFC 9457 problem details were removed as well (the `ProblemDetails` builder and the custom exceptions app): the 422 is now `{"errors": [...]}`, and other errors use Rails' default responses. Standardising error responses is noted as a possible improvement in `docs/improvements-and-concerns.md`.
 - `docs/library.md`: the serial number, tidying and 255-character rules were replaced by 2026-12-09 rules to match.
 - The API accepts only JSON bodies: a body that is not JSON now gets a 415, where the design had a 400 from `expect` and no 415. Routes under `/v1` default to JSON, so Rails' error responses there are JSON whatever the `Accept` header says.
 

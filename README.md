@@ -1,5 +1,7 @@
 # Library API
 
+**Reviewing it?** Start with [Design decisions in brief](docs/decisions-in-brief.md): every choice made, why, and what was weighed against it, in plain language.
+
 An API that library staff use to track and update the status of the books the library owns. Staff add, list, look up and delete books, record that a reader borrows a book and that it came back, and see each book's whole borrowing history. Readers get an email reminder 3 days before a book is due and on the day it is due; no real email is sent, each reminder is written to a file. It is a Rails API on PostgreSQL, started with `docker compose up`, with seeded books and readers to try it on. There is no authentication: the brief asks for none.
 
 ## Run it
@@ -900,6 +902,7 @@ The CI workflow, `.github/workflows/ci.yml`, has three jobs, run in parallel on 
 
 - [`GLOSSARY.md`](GLOSSARY.md): the words the code and these documents use, such as *book*, *reader*, *borrowing* and *due-soon reminder*.
 - [`docs/library.md`](docs/library.md): how the library works, and the rules chosen for it.
+- [`docs/improvements-and-concerns.md`](docs/improvements-and-concerns.md): possible improvements, every concern raised while the API was built, with what was decided and where it is recorded, and how a librarian agent helped decide the library's rules.
 - Architecture decision records, in `docs/adr/`:
   - [0001](docs/adr/0001-single-database.md): one database in every environment.
   - [0002](docs/adr/0002-plain-http-under-compose.md): plain HTTP under compose, for local use only.
@@ -911,8 +914,3 @@ The CI workflow, `.github/workflows/ci.yml`, has three jobs, run in parallel on 
   - [0008](docs/adr/0008-the-due-date-is-computed-not-stored.md): the due date is computed from the borrow time, in the library's time zone, not stored.
   - [0009](docs/adr/0009-reminders-are-sent-by-a-daily-sweep.md): reminders are sent by a daily sweep, and missed days are swept by hand.
   - [0010](docs/adr/0010-sent-reminders-are-not-recorded.md): sent reminders are not recorded, so a reminder can be sent twice.
-
-## Possible improvements
-
-- **One shape for every error response.** Today only a validation failure has a body of its own: a 422 with `{"errors": [{"field", "code", "message"}]}`. Every other error gets the right status from Rails' defaults, in a different shape: `{"status": 404, "error": "Not Found"}` under `/v1`, a bare 415 for a body that is not JSON, and for an unknown route a body that depends on the request's `Accept` header (empty for plain `curl`). Standardising on one shape, such as RFC 9457 problem details (`application/problem+json`), would let a client handle every failure the same way. Errors raised before a controller runs (unknown routes, unparseable JSON) would need a custom `config.exceptions_app`, and a 500 must never reveal the exception's message.
-- **Borrowing as a log of events.** Today a borrowing is one row that is updated when the book comes back: it records when the book was borrowed and, once it is returned, when it came back. Instead, every borrow and every return could be stored as its own row that is never changed afterwards. A book's status would then be read from its most recent event (borrowed, or returned), and its borrowing history would be the list of its events. Nothing would be overwritten, so the record of what happened at the desk would be complete. In exchange, working out a book's status means finding its latest event, and the rule that a book is out with only one reader at a time can no longer be a unique index on open borrowings: it needs another guarantee, such as a lock on the book while an event is recorded. This is only a possibility, not a plan.
